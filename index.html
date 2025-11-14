@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Зміни пір року — Інтерактивний робочий аркуш</title>
+  <style>
+    /* VARIABLES */
+    :root{
+        --bg: #f5f7fa; /* Light background */
+        --card: #ffffff; /* White card */
+        --accent: #007bff; /* Primary Blue */
+        --accent-hover: #0056b3;
+        --muted: #6c757d; /* Gray for small text */
+        --text-color: #212529; /* Dark text */
+        --shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        --correct: #28a745; /* Green */
+        --wrong: #dc3545; /* Red */
+        --correct-bg: #e6ffed;
+        --wrong-bg: #ffe6e6;
+        --border-color: #dee2e6;
+    }
+    
+    /* GLOBAL FIX: Ensure padding/border are included in the element's total width/height */
+    *, *::before, *::after {
+        box-sizing: border-box;
+    }
+
+    /* BASE STYLES */
+    body {
+        font-family: 'Inter', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+        background: var(--bg);
+        margin: 0;
+        padding: 24px 16px;
+        color: var(--text-color);
+        line-height: 1.6;
+    }
+    .wrap {
+        max-width: 1000px;
+        margin: 0 auto;
+    }
+    h1, h2, h3 {
+        color: var(--text-color);
+        margin-top: 0;
+    }
+    header {
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        margin-bottom: 24px;
+        padding-bottom: 10px;
+        border-bottom: 3px solid var(--accent); /* Clean accent line */
+    }
+    header h1 {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--accent);
+    }
+    /* UTILITY CLASSES */
+    .small {
+        font-size: 0.9rem;
+        color: var(--muted);
+    }
+    .hidden {
+        display: none !important;
+    }
+    .section {
+        margin-top: 25px;
+        padding-top: 15px;
+        border-top: 1px dashed var(--border-color);
+    }
+    .section:first-child {
+        border-top: none;
+        padding-top: 0;
+    }
+    .task-block {
+        margin-top: 24px;
+        padding: 20px;
+        background: var(--card);
+        border-radius: 12px;
+        box-shadow: var(--shadow);
+        border: 1px solid var(--border-color);
+        /* -------------------------------------- */
+        /* FIX: Ensure task-blocks take full width */
+        width: 100%; 
+        display: block; /* Important for flow */
+        /* -------------------------------------- */
+        max-width: 100%; 
+        overflow: hidden; 
+    }
+    /* LAYOUT - Preserving Original Structure */
+    .hero {
+        display: grid; 
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 20px;
+        margin-top: 0;
+        width: 100%; /* Ensure hero takes full width */
+    }
+    .card {
+        background: var(--card);
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: var(--shadow);
+        border: 1px solid var(--border-color);
+    }
+    .col {
+        flex: 1;
+    }
+    /* FORM ELEMENTS & BUTTONS */
+    button {
+        background: var(--accent);
+        color: white;
+        border: none;
+        padding: 12px 20px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: background-color 0.2s ease, box-shadow 0.2s ease;
+        box-shadow: 0 2px 5px rgba(0, 123, 255, 0.2);
+    }
+    button:hover {
+        background-color: var(--accent-hover);
+        box-shadow: 0 4px 8px rgba(0, 123, 255, 0.3);
+    }
+    input[type="number"], input[type="text"], select, textarea {
+        padding: 10px;
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+        width: 100%;
+        box-sizing: border-box;
+        margin-top: 5px;
+        transition: border-color 0.2s ease;
+    }
+    input:focus, select:focus, textarea:focus {
+        border-color: var(--accent);
+        outline: none;
+        box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+    }
+    /* MULTIPLE CHOICE */
+    .mc-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 8px;
+    }
+    .mc-item {
+        padding: 12px 15px;
+        border-radius: 8px;
+        border: 1px solid #cce5ff;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        background-color: #f8faff;
+    }
+    .mc-item:hover {
+        background-color: #e9f0ff;
+        border-color: var(--accent);
+    }
+    .mc-item.correct {
+        border-color: var(--correct);
+        background: var(--correct-bg);
+        color: var(--correct);
+        font-weight: 600;
+    }
+    .mc-item.wrong {
+        border-color: var(--wrong);
+        background: var(--wrong-bg);
+        color: var(--wrong);
+        font-weight: 600;
+    }
+    .result {
+        margin-top: 10px;
+        padding: 12px;
+        border-radius: 8px;
+        font-weight: 500;
+        border-left: 5px solid;
+    }
+    .result.correct { border-color: var(--correct); background: var(--correct-bg); color: var(--correct); }
+    .result.wrong { border-color: var(--wrong); background: var(--wrong-bg); color: var(--wrong); }
+
+    /* DRAG AND DROP */
+    .months {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        min-height: 40px; 
+    }
+    .month {
+        padding: 8px 12px;
+        border-radius: 20px; /* pill shape */
+        background: #e9ecef;
+        border: 1px solid #adb5bd;
+        cursor: grab;
+        font-size: 0.9rem;
+        font-weight: 500;
+        color: #495057;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+    .dropzone-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 8px;
+    }
+    .dropzone-item {
+        padding: 10px;
+        border: 2px dashed var(--border-color);
+        border-radius: 8px;
+        background: #f8f9fa;
+    }
+    .dropzone-item small {
+        font-weight: 600;
+        color: var(--text-color);
+        display: block;
+        margin-bottom: 5px;
+    }
+    .dropzone {
+        min-height: 50px;
+        padding: 8px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        border: none;
+        border-radius: 0;
+    }
+    footer{
+        margin-top: 30px;
+        text-align: center;
+        color: var(--muted);
+        font-size: 0.85rem;
+        padding-top: 15px;
+        border-top: 1px solid var(--border-color);
+    }
+    @media (max-width: 768px) {
+        .hero { grid-template-columns: 1fr; }
+        .dropzone-container { grid-template-columns: 1fr; }
+        body { padding: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <span style="font-size: 2.5rem;">📅</span>
+      <h1>Інтерактивний урок: Зміни пір року</h1>
+    </header>
+
+    <div class="hero">
+      <div class="card col">
+        <h2>🎯 Мета уроку</h2>
+        <p class="small">Учні дізнаються про особливості кожної пори року, потренують розуміння тексту, вирішать математичні задачі на логіку і кількість, та виконають просте дослідження природи.</p>
+
+        <div class="section">
+          <h3>🔎 Як працюємо</h3>
+          <ol>
+            <li>Прочитаємо короткий текст і відповімо на питання (Українська).</li>
+            <li>Розв'яжемо 3 математичні задачі пов'язані з порами року (Математика).</li>
+            <li>Проведемо маленьке дослідження — спостереження за погодою та природою (Я досліджую світ).</li>
+          </ol>
+        </div>
+
+        <div class="section">
+          <h3>📚 Короткий текст — Читання</h3>
+          <p id="story" style="padding: 15px; border-left: 3px solid #ccc; background-color: #f8f9fa; border-radius: 4px;">Одного ранку Катруся помітила, що дерева змінили колір листя: зʼявилося багато жовтого й червоного. Повітря стало прохолоднішим, і діти почали вдягати легкі кофти. Птахи збиралися в зграї й летіли на південь. Це означало, що настала осінь — пора збору врожаю і нових починань.</p>
+
+          <div class="qa">
+            <label>1) Яка пора року згадується в тексті?</label>
+            <div class="mc-list" id="mc-1">
+              <div class="mc-item" data-answer="зима">Зима</div>
+              <div class="mc-item" data-answer="весна">Весна</div>
+              <div class="mc-item" data-answer="осінь">Осінь</div>
+              <div class="mc-item" data-answer="літо">Літо</div>
+            </div>
+            <div id="mc1-res" class="result hidden"></div>
+          </div>
+
+          <div class="qa">
+            <label>2) Назви три ознаки з тексту, які допомогли визначити пору року (введи через кому):</label>
+            <input id="text-answers" type="text" placeholder="наприклад: жовте листя, прохолодніше, птахи" />
+            <div style="margin-top:10px"><button id="check-text">Перевірити відповіді</button></div>
+            <div id="text-res" class="result hidden"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card col">
+        <h2>➗ Математика: задачі про пори року</h2>
+        <p class="small">Робота вголос — запиши відповіді та перевір їх.</p>
+
+        <div class="section">
+          <h3>Задача 1 — Дні</h3>
+          <p>У вересні 30 днів. За перші 10 днів Катруся посадила 15 насінин, а за наступні 10 днів — вдвічі більше. Скільки насінин посадили за перші 20 днів?</p>
+          <input type="number" id="m1" placeholder="Відповідь" />
+
+          <h3 style="margin-top:15px">Задача 2 — Листочки</h3>
+          <p>На дереві було 40 листочків. За тиждень опало 12. Скільки залишилось?</p>
+          <input type="number" id="m2" placeholder="Відповідь" />
+
+          <h3 style="margin-top:15px">Задача 3 — Яблука</h3>
+          <p>У кошику 48 яблук. Діти розклали яблука у коробки по 6 штук. Скільки коробок?</p>
+          <input type="number" id="m3" placeholder="Відповідь" />
+
+          <div style="margin-top:15px"><button id="check-math">Перевірити математичні задачі</button></div>
+          <div id="math-res" class="result hidden"></div>
+        </div>
+
+        <div class="section">
+          <h3>🧩 Гра — Впорядкуй місяці по порах року</h3>
+          <p class="small">Перетягни місяці в потрібні зони: Весна, Літо, Осінь, Зима.</p>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:15px;margin-top:10px;align-items:start">
+            <div class="card" style="padding:15px">
+              <strong>Місяці (перетягни):</strong>
+              <div id="months" class="months" style="margin-top:8px">
+                </div>
+            </div>
+            <div class="card" style="padding:15px">
+              <strong>Контейнери:</strong>
+              <div class="dropzone-container">
+                <div class="dropzone-item">
+                  <small>Весна</small>
+                  <div id="spring" class="dropzone"></div>
+                </div>
+                <div class="dropzone-item">
+                  <small>Літо</small>
+                  <div id="summer" class="dropzone"></div>
+                </div>
+                <div class="dropzone-item">
+                  <small>Осінь</small>
+                  <div id="autumn" class="dropzone"></div>
+                </div>
+                <div class="dropzone-item">
+                  <small>Зима</small>
+                  <div id="winter" class="dropzone"></div>
+                </div>
+              </div>
+              <div style="margin-top:15px"><button id="check-months">Перевірити порядок</button></div>
+              <div id="months-res" class="result hidden"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="task-block">
+        <h3>Завдання — Визнач пору року</h3>
+        <p>Прочитай опис: "На вулиці тане сніг, з’являються перші квіти, птахи повертаються додому."</p>
+        <select id="s1">
+          <option value="">Обери правильну відповідь</option>
+          <option value="Весна">Весна</option>
+          <option value="Літо">Літо</option>
+          <option value="Осінь">Осінь</option>
+          <option value="Зима">Зима</option>
+        </select>
+        <div id="s1-res" class="result hidden"></div>
+    </div>
+
+    <div class="task-block">
+        <p>Прочитай опис: "Люди вдягають теплі куртки, часу на вулиці проводимо небагато, на деревах немає листя."</p>
+        <select id="s4">
+          <option value="">Обери правильну відповідь</option>
+          <option value="Весна">Весна</option>
+          <option value="Літо">Літо</option>
+          <option value="Осінь">Осінь</option>
+          <option value="Зима">Зима</option>
+        </select>
+        <div id="s4-res" class="result hidden"></div>
+    </div>
+
+    <div class="task-block">
+        <p>Прочитай опис: "Природа повністю ожила. Все навколо зелене, а на вулиці дуже спекотно."</p>
+        <select id="s2">
+          <option value="">Обери правильну відповідь</option>
+          <option value="Весна">Весна</option>
+          <option value="Літо">Літо</option>
+          <option value="Осінь">Осінь</option>
+          <option value="Зима">Зима</option>
+        </select>
+        <div id="s2-res" class="result hidden"></div>
+    </div>
+
+    <div class="task-block">
+        <p>Прочитай опис: "Головний колір цієї пори року жовтий і помаранчевий, дітлахи йдуть до школи, а птахи відлітаються у теплі краї."</p>
+        <select id="s3">
+          <option value="">Обери правильну відповідь</option>
+          <option value="Весна">Весна</option>
+          <option value="Літо">Літо</option>
+          <option value="Осінь">Осінь</option>
+          <option value="Зима">Зима</option>
+        </select>
+        <div id="s3-res" class="result hidden"></div>
+    </div>
+
+    <div class="task-block">
+        <h3>Завдання — Склади слово</h3>
+        <p>Розташуй букви правильно, щоб отримати слово, пов’язане з осінню:</p>
+        <p style="font-size: 1.5rem; font-weight: 700; letter-spacing: 5px;">Д О П Т Л И С А </p>
+        <input id="w1" placeholder="Введи слово">
+        <div style="margin-top:10px"><button id="check-word">Перевірити слово</button></div>
+        <div id="w1-res" class="result hidden"></div>
+    </div>
+
+    <div class="task-block">
+        <h3>Завдання — Логічний ланцюжок</h3>
+        <p>Продовж ряд: Зима → Весна → Літо → ?</p>
+        <input id="logic1" placeholder="Відповідь">
+        <div style="margin-top:10px"><button id="check-logic">Перевірити ланцюжок</button></div>
+        <div id="logic1-res" class="result hidden"></div>
+    </div>
+
+    <div class="task-block">
+        <h3>✨ Підсумок уроку</h3>
+        <p class="small">Напиши короткий підсумок про те, що ти дізнався/дізналася про пори року.</p>
+        <textarea id="summary" rows="4" placeholder="Я дізнався/дізналася, що..."></textarea>
+        <div style="margin-top:10px"><button id="save-summary">Зберегти підсумок</button></div>
+        <div id="saved" class="result hidden"></div>
+    </div>
+    
+  <footer>
+    <a href="https://reedfoxx.github.io/main/"> © 2025 Інтерактивний робочий аркуш. Освітній проект "Мовознайко".</a>
+  </footer>
+
+  <script>
+    // --- Multiple choice (reading) ---
+    document.querySelectorAll('#mc-1 .mc-item').forEach(item=>{
+      item.addEventListener('click', ()=>{
+        document.querySelectorAll('#mc-1 .mc-item').forEach(i => i.classList.remove('correct', 'wrong'));
+        const answer = item.dataset.answer;
+        const res = document.getElementById('mc1-res');
+        res.classList.remove('hidden');
+        if(answer === 'осінь'){
+          item.classList.add('correct');
+          res.textContent = '✅ Правильно! Це — осінь.';
+          res.classList.remove('wrong');
+          res.classList.add('correct');
+        } else {
+          item.classList.add('wrong');
+          res.textContent = '❌ Неправильно. Подумай ще раз, які ознаки були в тексті.';
+          res.classList.remove('correct');
+          res.classList.add('wrong');
+        }
+      })
+    })
+
+    // --- Check text answers (reading) ---
+    document.getElementById('check-text').addEventListener('click', ()=>{
+      const raw_text = document.getElementById('text-answers').value.toLowerCase();
+      const res = document.getElementById('text-res');
+      let unique_found = new Set();
+      // Keywords related to the original text's clues
+      ['жов', 'черв', 'прохолод', 'птах', 'кофт', 'врожа'].forEach(k=>{
+        if(raw_text.includes(k)) unique_found.add(k);
+      });
+      const found = unique_found.size;
+
+      res.classList.remove('hidden');
+      if(found>=2){
+        res.textContent = `🎉 Чудово! Знайдено ${found} ознак з тексту.`;
+        res.classList.remove('wrong');
+        res.classList.add('correct');
+      } else {
+        res.textContent = '🤔 Спробуй додати ще ознак із тексту (наприклад, листя, температура, тварини).';
+        res.classList.remove('correct');
+        res.classList.add('wrong');
+      }
+    })
+
+    // --- Math checks ---
+    document.getElementById('check-math').addEventListener('click', ()=>{
+      const a1 = Number(document.getElementById('m1').value);
+      const a2 = Number(document.getElementById('m2').value);
+      const a3 = Number(document.getElementById('m3').value);
+      const res = document.getElementById('math-res');
+      let ok = 0, total = 3, msg = [];
+      const correctA1 = 15 + (15 * 2); // 45
+      const correctA2 = 40 - 12; // 28
+      const correctA3 = 48 / 6; // 8
+
+      if(a1 === correctA1){ ok++; msg.push('✅ Задача 1: 45 — правильно'); } else msg.push(`❌ Задача 1: 45. Твоя відповідь ${a1}`);
+      if(a2 === correctA2){ ok++; msg.push('✅ Задача 2: 28 — правильно'); } else msg.push(`❌ Задача 2: 28. Твоя відповідь ${a2}`);
+      if(a3 === correctA3){ ok++; msg.push('✅ Задача 3: 8 — правильно'); } else msg.push(`❌ Задача 3: 8. Твоя відповідь ${a3}`);
+      
+      res.innerHTML = `**Результат: ${ok} з ${total} правильних відповідей.**<br>` + msg.join('<br>');
+      res.classList.remove('hidden');
+      if (ok === total) {
+          res.classList.remove('wrong');
+          res.classList.add('correct');
+      } else {
+          res.classList.remove('correct');
+          res.classList.add('wrong');
+      }
+    })
+
+    // --- Months drag and drop setup ---
+    const monthsArr = ['січень','лютий','березень','квітень','травень','червень','липень','серпень','вересень','жовтень','листопад','грудень'];
+    const monthsEl = document.getElementById('months');
+    const dropzones = {
+        spring: document.getElementById('spring'),
+        summer: document.getElementById('summer'),
+        autumn: document.getElementById('autumn'),
+        winter: document.getElementById('winter')
+    };
+
+    function shuffle(a){ 
+        let array = [...a]; 
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    shuffle(monthsArr).forEach(m=>{
+      const div = document.createElement('div'); div.className='month'; div.draggable=true; div.textContent = m; div.id = 'm-'+m;
+      div.addEventListener('dragstart', e=>{ e.dataTransfer.setData('text/plain', m); });
+      monthsEl.appendChild(div);
+    });
+
+    Object.values(dropzones).forEach(dz=>{
+      dz.addEventListener('dragover', e=>{ e.preventDefault(); });
+      dz.addEventListener('drop', e=>{
+        e.preventDefault(); 
+        const m = e.dataTransfer.getData('text/plain');
+        const node = document.getElementById('m-'+m);
+        if(node) dz.appendChild(node);
+      })
+    })
+
+    document.getElementById('check-months').addEventListener('click', ()=>{
+      const map = {
+        spring: ['березень','квітень','травень'],
+        summer: ['червень','липень','серпень'],
+        autumn: ['вересень','жовтень','листопад'],
+        winter: ['грудень','січень','лютий']
+      };
+      let correct = 0, total = 12;
+      
+      // Reset month styling
+      monthsArr.forEach(m => {
+          const el = document.getElementById('m-'+m);
+          el.style.borderColor = '#adb5bd';
+          el.style.backgroundColor = '#e9ecef';
+      });
+
+      Object.keys(map).forEach(zone =>{
+        const children = Array.from(dropzones[zone].children).map(n=>n.textContent.trim());
+        map[zone].forEach(mon=>{ 
+            const el = document.getElementById('m-'+mon);
+            if(children.includes(mon)) {
+                correct++; 
+                el.style.borderColor = 'var(--correct)';
+                el.style.backgroundColor = 'var(--correct-bg)';
+            } else if (el) {
+                 // Mark incorrect if in a wrong dropzone
+                 if (el.parentNode.id !== 'months') {
+                     el.style.borderColor = 'var(--wrong)';
+                     el.style.backgroundColor = 'var(--wrong-bg)';
+                 }
+            }
+        });
+      });
+      
+      const res = document.getElementById('months-res');
+      res.textContent = `Правильно розміщено ${correct} з ${total} місяців.`; 
+      res.classList.remove('hidden');
+      if (correct === total) {
+          res.classList.remove('wrong');
+          res.classList.add('correct');
+      } else {
+          res.classList.remove('correct');
+          res.classList.add('wrong');
+      }
+    });
+    
+    // --- Additional Select Checks ---
+    function checkSelect(selectId, answer, resultId) {
+        const select = document.getElementById(selectId);
+        const result = document.getElementById(resultId);
+        select.addEventListener('change', () => {
+            result.classList.remove('hidden', 'correct', 'wrong');
+            if (select.value === answer) {
+                result.textContent = '✅ Правильно!';
+                result.classList.add('correct');
+            } else if (select.value) {
+                result.textContent = `❌ Неправильно. Правильна відповідь: ${answer}`;
+                result.classList.add('wrong');
+            } else {
+                result.classList.add('hidden');
+            }
+        });
+    }
+
+    checkSelect('s1', 'Весна', 's1-res');
+    checkSelect('s2', 'Літо', 's2-res');
+    checkSelect('s3', 'Осінь', 's3-res');
+    checkSelect('s4', 'Зима', 's4-res');
+    
+    // --- Word check ---
+    document.getElementById('check-word').addEventListener('click', ()=>{
+        const val = document.getElementById('w1').value.trim().toLowerCase();
+        const res = document.getElementById('w1-res');
+        res.classList.remove('hidden', 'correct', 'wrong');
+        if (val === 'листопад') {
+            res.textContent = '🎉 Правильно! Слово — ЛИСТОПАД.';
+            res.classList.add('correct');
+        } else {
+            res.textContent = '❌ Спробуй ще. Правильна відповідь: ЛИСТОПАД';
+            res.classList.add('wrong');
+        }
+    });
+
+    // --- Logic check ---
+    document.getElementById('check-logic').addEventListener('click', ()=>{
+        const val = document.getElementById('logic1').value.trim().toLowerCase();
+        const res = document.getElementById('logic1-res');
+        res.classList.remove('hidden', 'correct', 'wrong');
+        if (val === 'осінь') {
+            res.textContent = '✅ Правильно! Наступна пора року — ОСІНЬ.';
+            res.classList.add('correct');
+        } else {
+            res.textContent = '❌ Спробуй ще. Правильна відповідь: ОСІНЬ';
+            res.classList.add('wrong');
+        }
+    });
+
+    // --- Save summary ---
+    document.getElementById('save-summary').addEventListener('click', ()=>{
+      const txt = document.getElementById('summary').value.trim();
+      const saved = document.getElementById('saved');
+      saved.classList.remove('hidden', 'correct', 'wrong');
+      if(txt.length<10){ 
+        saved.textContent='Напиши короткий підсумок (мінімум 10 символів).'; 
+        saved.classList.add('wrong');
+        return; 
+      }
+      saved.textContent = '✨ Підсумок успішно збережено!';
+      saved.classList.remove('wrong');
+      saved.classList.add('correct');
+      // try to store in session
+      try{ sessionStorage.setItem('seasons_summary', txt); }catch(e){}
+    })
+
+    // load saved summary if any
+    try{ const s = sessionStorage.getItem('seasons_summary'); if(s) document.getElementById('summary').value = s; }catch(e){}
+  </script>
+</body>
+</html>
